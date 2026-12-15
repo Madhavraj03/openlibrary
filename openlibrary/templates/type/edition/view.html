@@ -61,7 +61,8 @@ $code:
         else:
             published = ""
         # Language only matters to a reader when it isn't English
-        languages = ", ".join(lang.name for lang in book.languages or [] if lang.name and lang.key != "/languages/eng")
+        user_lang = get_lang() or "en"
+        languages = ", ".join(get_language_name(lang, user_lang) for lang in book.languages or [] if lang.name and lang.key != "/languages/eng")
         return " · ".join(s for s in [published, languages] if s)
     description = get_description(edition)
     putctx("description", description)

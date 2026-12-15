@@ -572,6 +572,30 @@ class TestIntegratedBookPageRendering:
         assert og["og:title"] == f"{expected_title} | Open Library"
         assert context.description == og["og:description"] == expected_description
 
+    def test_share_description_uses_reader_language_name(self, monkeypatch, mock_site, render_template):
+        from infogami.utils.context import context
+
+        mock_site.quicksave("/languages/fre", "/type/language", name="French", code="fre", name_translated={"es": ["francés"]})
+        mock_site.quicksave("/works/OL3W", "/type/work", title="Meta Work", edition_count=1)
+        mock_site.quicksave(
+            "/books/OL3M",
+            "/type/edition",
+            title="Meta Edition",
+            works=[{"key": "/works/OL3W"}],
+            publishers=["Gallimard"],
+            languages=[{"key": "/languages/fre"}],
+        )
+        monkeypatch.setattr(lending, "get_availability", lambda kind, ids: {})
+        monkeypatch.setattr(lending, "get_cached_groundtruth_availability", lambda ocaid: {})
+
+        self._load_fake_request("/books/OL3M", mock_site, monkeypatch)
+        monkeypatch.setattr(code.context, "user", None, raising=False)
+        web.ctx.lang = "es"
+
+        code.view().GET("/books/OL3M")
+
+        assert context.description.endswith(" · francés")
+
 
 class TestGenericEditSpamCheck:
     """POST to ?m=edit runs the spam check on every page, not only profiles."""
